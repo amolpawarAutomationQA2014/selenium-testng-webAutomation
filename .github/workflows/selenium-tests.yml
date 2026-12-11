@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -65,3 +68,35 @@ jobs:
           path: target/allure-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  deploy-report:
+    name: Publish Allure report
+    needs: test
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Download generated Allure report
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-html-report
+          path: ./allure-report
+
+      - name: Upload report for GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./allure-report
+
+      - name: Deploy report
+        id: deployment
+        uses: actions/deploy-pages@v4
