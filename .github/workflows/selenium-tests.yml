@@ -44,7 +44,20 @@ jobs:
       - name: Run TestNG suite
         run: ./mvnw --batch-mode clean test -Dtest.env="$TEST_ENV" -Dheadless=true
 
-      - name: Upload Allure results
+      - name: Generate Allure HTML report
+        if: ${{ always() && hashFiles('target/allure-results/*') != '' }}
+        run: ./mvnw --batch-mode allure:report
+
+      - name: Upload Allure HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-html-report
+          path: target/site/allure-maven-plugin/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload raw Allure results
         if: always()
         uses: actions/upload-artifact@v4
         with:
