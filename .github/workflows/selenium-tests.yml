@@ -1,0 +1,50 @@
+name: Selenium TestNG
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      TEST_ENV: ${{ vars.TEST_ENV || 'QA' }}
+      QA_BASE_URL: ${{ vars.QA_BASE_URL }}
+      STG_BASE_URL: ${{ vars.STG_BASE_URL }}
+      PROD_BASE_URL: ${{ vars.PROD_BASE_URL }}
+      QA_USERNAME: ${{ secrets.QA_USERNAME || secrets.CURA_USERNAME }}
+      QA_PASSWORD: ${{ secrets.QA_PASSWORD || secrets.CURA_PASSWORD }}
+      QA_TOKEN: ${{ secrets.QA_TOKEN }}
+      STG_USERNAME: ${{ secrets.STG_USERNAME }}
+      STG_PASSWORD: ${{ secrets.STG_PASSWORD }}
+      STG_TOKEN: ${{ secrets.STG_TOKEN }}
+      PROD_USERNAME: ${{ secrets.PROD_USERNAME }}
+      PROD_PASSWORD: ${{ secrets.PROD_PASSWORD }}
+      PROD_TOKEN: ${{ secrets.PROD_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Run TestNG suite
+        run: ./mvnw --batch-mode clean test -Dtest.env="$TEST_ENV" -Dheadless=true
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: target/allure-results/
+          if-no-files-found: ignore
+          retention-days: 14
